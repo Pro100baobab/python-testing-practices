@@ -1,19 +1,45 @@
 from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
 from django.core.exceptions import ValidationError
+from django.template.defaultfilters import slugify
 
 MAX_TOTAL_PRICE = 1_000_000
 
 
-class FishProduct(models.Model):
-    KIND_CHOICES = [
-        ('salmon', 'Salmon'),
-        ('cod', 'Cod'),
-        ('carp', 'Carp'),
-        ('perch', 'Perch'),
-        ('other', 'Other'),
-    ]
+class HeavyManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(weight_grams__gt=5000)
 
+
+class ByKindManager(models.Manager):
+    def by_kind(self, kind_name):
+        return self.filter(kind__name=kind_name)
+
+
+class Kind(models.Model):
+    name = models.CharField(
+        max_length=20,
+        unique=True,
+        verbose_name='Название вида',
+        validators=[RegexValidator(regex=r'^[a-zA-Zа-яА-Я\s\-]+$', message='Только буквы, пробелы и дефисы')]
+    )
+
+    slug = models.SlugField(unique=True, blank=True, null=True, verbose_name='Слаг')
+
+    class Meta:
+        verbose_name = 'Вид рыбы'
+        verbose_name_plural = 'Виды рыбы'
+
+    def __str__(self):
+        return self.name
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.name)
+        super().save(*args, **kwargs)
+
+
+class FishProduct(models.Model):
     name = models.CharField(
         max_length=100,
         verbose_name='Название',
@@ -24,7 +50,7 @@ class FishProduct(models.Model):
             )
         ]
     )
-    kind = models.CharField(max_length=10, choices=KIND_CHOICES, verbose_name='Вид')
+
     is_fresh = models.BooleanField(verbose_name='Свежая')
     weight_grams = models.FloatField(
         verbose_name='Вес (граммы)',
@@ -59,9 +85,21 @@ class FishProduct(models.Model):
         ]
     )
 
+    kind = models.ForeignKey(Kind, on_delete=models.PROTECT, verbose_name='Вид')
+
+    objects = models.Manager()          # стандартный менеджер
+    heavy = HeavyManager()              # менеджер для тяжёлых товаров (>5 кг)
+    by_kind_manager = ByKindManager()   # менеджер с методом by_kind
+
     class Meta:
         verbose_name = 'Рыбный товар'
         verbose_name_plural = 'Рыбные товары'
+        constraints = [
+            models.CheckConstraint(
+                check=models.Q(weight_grams__gt=0) & models.Q(price_per_kg__gt=0),
+                name='positive_weight_and_price'
+            )
+        ]
 
     def __str__(self):
         return self.name
@@ -70,6 +108,11 @@ class FishProduct(models.Model):
     def total_price(self):
         """Общая стоимость = (вес в кг) * цена за кг"""
         return (self.weight_grams / 1000.0) * self.price_per_kg
+
+    @property
+    def is_expensive(self):
+        """Второе вычисляемое свойство: товар дороже 2000 руб."""
+        return self.total_price > 2000
 
     def clean(self):
         # Дополнительная валидация общей стоимости

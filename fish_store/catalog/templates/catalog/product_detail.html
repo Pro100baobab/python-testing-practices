@@ -18,7 +18,7 @@
     </div>
     <div class="product-detail">
         <h1>{{ product.name }}</h1>
-        <p><strong>Вид:</strong> {{ product.get_kind_display }}</p>
+        <p><strong>Вид:</strong> {{ product.kind.name }}</p>
         <p><strong>Свежесть:</strong> {% if product.is_fresh %}Свежая{% else %}Замороженная{% endif %}</p>
         <p><strong>Вес:</strong> {{ product.weight_grams }} г</p>
         <p><strong>Цена за кг:</strong> {{ product.price_per_kg }} руб.</p>

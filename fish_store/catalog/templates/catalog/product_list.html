@@ -24,7 +24,7 @@
         {% for product in products %}
             <li>
                 <a href="{% url 'catalog:product_detail' product.pk %}">{{ product.name }}</a>
-                ({{ product.get_kind_display }}, {{ product.weight_grams }} г)
+                ({{ product.kind.name }}, {{ product.weight_grams }} г)
             </li>
         {% empty %}
             <li>Товаров пока нет.</li>
