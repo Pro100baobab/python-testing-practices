@@ -30,5 +30,28 @@
             <li>Товаров пока нет.</li>
         {% endfor %}
     </ul>
+    <div class="filters">
+        <form method="get" action="">
+            <label>Вид:</label>
+            <select name="type" onchange="this.form.submit()">
+                <option value="">Все</option>
+                {% for kind in kinds %}
+                    <option value="{{ kind.id }}" {% if current_type|stringformat:"s" == kind.id|stringformat:"s" %}selected{% endif %}>{{ kind.name }}</option>
+                {% endfor %}
+            </select>
+            <noscript><input type="submit" value="Фильтр"></noscript>
+        </form>
+        <div class="sorting">
+            <span>Сортировка:</span>
+            <a href="?sort=name&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По имени (А-Я)</a>
+            <a href="?sort=name&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По имени (Я-А)</a>
+            <a href="?sort=price_per_kg&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По цене (возр.)</a>
+            <a href="?sort=price_per_kg&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По цене (убыв.)</a>
+            <a href="?sort=weight_grams&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По весу (возр.)</a>
+            <a href="?sort=weight_grams&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По весу (убыв.)</a>
+            <a href="?sort=quality_rating&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По рейтингу (выс.)</a>
+            <a href="?sort=kind__name&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По виду (А-Я)</a>
+        </div>
+</div>
 </body>
 </html>
