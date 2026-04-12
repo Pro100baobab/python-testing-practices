@@ -2,6 +2,7 @@ from django.db import models
 from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
 from django.core.exceptions import ValidationError
 from django.template.defaultfilters import slugify
+from django.conf import settings
 
 MAX_TOTAL_PRICE = 1_000_000
 
@@ -124,3 +125,85 @@ class FishProduct(models.Model):
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
+
+    # Оптовые цены
+    small_wholesale_min_kg = models.FloatField(
+        verbose_name='Мин. кг для мелкого опта',
+        default=0,
+        validators=[MinValueValidator(0)]
+    )
+    small_wholesale_price_per_kg = models.FloatField(
+        verbose_name='Цена за кг (мелкий опт)',
+        blank=True, null=True,
+        validators=[MinValueValidator(0)]
+    )
+    large_wholesale_min_kg = models.FloatField(
+        verbose_name='Мин. кг для крупного опта',
+        default=0,
+        validators=[MinValueValidator(0)]
+    )
+    large_wholesale_price_per_kg = models.FloatField(
+        verbose_name='Цена за кг (крупный опт)',
+        blank=True, null=True,
+        validators=[MinValueValidator(0)]
+    )
+
+    def get_price_for_quantity(self, quantity_kg):
+        """
+        Возвращает цену за кг в зависимости от заказанного количества.
+        Если количество больше или равно large_wholesale_min_kg и установлена цена,
+        то large, иначе если >= small_wholesale_min_kg – small, иначе базовая цена.
+        """
+        if (self.large_wholesale_min_kg and quantity_kg >= self.large_wholesale_min_kg
+                and self.large_wholesale_price_per_kg is not None):
+            return self.large_wholesale_price_per_kg
+        if (self.small_wholesale_min_kg and quantity_kg >= self.small_wholesale_min_kg
+                and self.small_wholesale_price_per_kg is not None):
+            return self.small_wholesale_price_per_kg
+        return self.price_per_kg
+
+
+class Cart(models.Model):
+    STATUS_CHOICES = (
+        ('active', 'Активна'),
+        ('ordered', 'Оформлена'),
+    )
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, verbose_name='Менеджер')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='active')
+
+    def total_price(self):
+        """Общая стоимость корзины с учётом оптовых цен и дополнительной скидки"""
+        total = sum(item.subtotal() for item in self.items.all())
+        if total > 10000:
+            total *= 0.9  # 10% скидка
+        elif total > 5000:
+            total *= 0.95  # 5% скидка
+        return total
+
+    def can_be_edited_by(self, user):
+        return user == self.user or user.is_superuser
+
+
+class CartItem(models.Model):
+    cart = models.ForeignKey(Cart, on_delete=models.CASCADE, related_name='items')
+    product = models.ForeignKey(FishProduct, on_delete=models.CASCADE)
+    quantity_kg = models.FloatField(validators=[MinValueValidator(0.01), MaxValueValidator(1000)])
+
+    def price_per_kg(self):
+        return self.product.get_price_for_quantity(self.quantity_kg)
+
+    def subtotal(self):
+        return self.quantity_kg * self.price_per_kg()
+
+
+class Order(models.Model):
+    """Партия товара на отправку (создаётся из корзины)"""
+    cart = models.OneToOneField(Cart, on_delete=models.PROTECT, verbose_name='Корзина')
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    shipped = models.BooleanField(default=False)
+
+    def can_be_edited_by(self, user):
+        return user == self.created_by or user.is_superuser

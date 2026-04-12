@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Партия отправки #{{ order.id }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        th { background-color: #2c3e50; color: white; }
+        .nav a, .nav span { margin-right: 15px; }
+        button { background: none; border: none; color: #2980b9; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <a href="{% url 'catalog:product_list' %}">Главная</a>
+        <a href="{% url 'catalog:about' %}">О сервисе</a>
+        {% if user.is_authenticated %}
+            <span>Привет, {{ user.username }}!</span>
+            <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit">Выйти</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}">Войти</a>
+        {% endif %}
+    </div>
+    <h1>Партия отправки №{{ order.id }}</h1>
+    <p><strong>Создана:</strong> {{ order.created_at|date:"d.m.Y H:i" }}</p>
+    <p><strong>Менеджер:</strong> {{ order.created_by.username }}</p>
+    <p><strong>Статус отправки:</strong> {% if order.shipped %}Отправлено{% else %}Не отправлено{% endif %}</p>
+    <h2>Состав партии:</h2>
+    <table>
+        <tr><th>Товар</th><th>Количество (кг)</th><th>Цена за кг</th><th>Сумма</th></tr>
+        {% for item in order.cart.items.all %}
+        <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.quantity_kg }}</td>
+            <td>{{ item.price_per_kg|floatformat:2 }} руб.</td>
+            <td>{{ item.subtotal|floatformat:2 }} руб.</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <div class="total">Общая стоимость: {{ order.cart.total_price|floatformat:2 }} руб.</div>
+</body>
+</html>

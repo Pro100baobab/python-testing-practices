@@ -11,25 +11,31 @@
         .product-list a { text-decoration: none; font-size: 18px; color: #2980b9; }
         .product-list a:hover { text-decoration: underline; }
         .nav { margin-bottom: 20px; }
-        .nav a { margin-right: 15px; }
+        .nav a, .nav span { margin-right: 15px; }
+        button { background: none; border: none; color: #2980b9; cursor: pointer; }
+        .filters, .sorting { margin: 15px 0; }
     </style>
 </head>
 <body>
     <div class="nav">
         <a href="{% url 'catalog:product_list' %}">Главная</a>
         <a href="{% url 'catalog:about' %}">О сервисе</a>
+        {% if user.is_authenticated %}
+            <span>Привет, {{ user.username }}!</span>
+            <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit">Выйти</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}">Войти</a>
+        {% endif %}
+        {% if perms.catalog.add_fishproduct %}
+            <a href="{% url 'catalog:product_create' %}">➕ Добавить товар</a>
+        {% endif %}
     </div>
+
     <h1>Наша рыба</h1>
-    <ul class="product-list">
-        {% for product in products %}
-            <li>
-                <a href="{% url 'catalog:product_detail' product.pk %}">{{ product.name }}</a>
-                ({{ product.kind.name }}, {{ product.weight_grams }} г)
-            </li>
-        {% empty %}
-            <li>Товаров пока нет.</li>
-        {% endfor %}
-    </ul>
+
     <div class="filters">
         <form method="get" action="">
             <label>Вид:</label>
@@ -39,19 +45,45 @@
                     <option value="{{ kind.id }}" {% if current_type|stringformat:"s" == kind.id|stringformat:"s" %}selected{% endif %}>{{ kind.name }}</option>
                 {% endfor %}
             </select>
-            <noscript><input type="submit" value="Фильтр"></noscript>
         </form>
-        <div class="sorting">
-            <span>Сортировка:</span>
-            <a href="?sort=name&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По имени (А-Я)</a>
-            <a href="?sort=name&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По имени (Я-А)</a>
-            <a href="?sort=price_per_kg&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По цене (возр.)</a>
-            <a href="?sort=price_per_kg&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По цене (убыв.)</a>
-            <a href="?sort=weight_grams&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По весу (возр.)</a>
-            <a href="?sort=weight_grams&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По весу (убыв.)</a>
-            <a href="?sort=quality_rating&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По рейтингу (выс.)</a>
-            <a href="?sort=kind__name&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По виду (А-Я)</a>
-        </div>
-</div>
+    </div>
+
+    <div class="sorting">
+        <span>Сортировка:</span>
+        <a href="?sort=name&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По имени (А-Я)</a>
+        <a href="?sort=name&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По имени (Я-А)</a>
+        <a href="?sort=price_per_kg&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По цене (возр.)</a>
+        <a href="?sort=price_per_kg&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По цене (убыв.)</a>
+        <a href="?sort=weight_grams&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По весу (возр.)</a>
+        <a href="?sort=weight_grams&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По весу (убыв.)</a>
+        <a href="?sort=quality_rating&direction=desc{% if current_type %}&type={{ current_type }}{% endif %}">По рейтингу (выс.)</a>
+        <a href="?sort=kind__name&direction=asc{% if current_type %}&type={{ current_type }}{% endif %}">По виду (А-Я)</a>
+    </div>
+
+    <ul class="product-list">
+        {% for product in products %}
+            <li>
+                <a href="{% url 'catalog:product_detail' product.pk %}">{{ product.name }}</a>
+                ({{ product.kind.name }}, {{ product.weight_grams }} г)
+
+                {% if perms.catalog.change_fishproduct %}
+                    <a href="{% url 'catalog:product_edit' product.pk %}" style="margin-left:10px;">✏️</a>
+                {% endif %}
+                {% if perms.catalog.delete_fishproduct %}
+                    <a href="{% url 'catalog:product_delete' product.pk %}" style="margin-left:5px; color:red;">🗑️</a>
+                {% endif %}
+
+                {% if user.groups.all.0.name == 'sales_manager' or user.is_superuser %}
+                    <form action="{% url 'catalog:cart_add' product.pk %}" method="post" style="display:inline; margin-left:15px;">
+                        {% csrf_token %}
+                        <input type="number" name="quantity" value="1" step="0.5" min="0.5" max="1000" style="width:80px;">
+                        <button type="submit" style="background:#27ae60; color:white; padding:2px 8px; border-radius:3px;">В корзину</button>
+                    </form>
+                {% endif %}
+            </li>
+        {% empty %}
+            <li>Товаров пока нет.</li>
+        {% endfor %}
+    </ul>
 </body>
 </html>

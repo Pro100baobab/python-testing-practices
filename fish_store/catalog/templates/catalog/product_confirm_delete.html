@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Удаление товара</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .warning { color: red; font-weight: bold; }
+        button { padding: 8px 15px; background: #c0392b; color: white; border: none; cursor: pointer; }
+        .nav a, .nav span { margin-right: 15px; }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <a href="{% url 'catalog:product_list' %}">Главная</a>
+        <a href="{% url 'catalog:about' %}">О сервисе</a>
+        {% if user.is_authenticated %}
+            <span>Привет, {{ user.username }}!</span>
+            <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" style="background:none; border:none; color:#2980b9; cursor:pointer;">Выйти</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}">Войти</a>
+        {% endif %}
+    </div>
+    <h1>Удаление товара</h1>
+    <p class="warning">Вы уверены, что хотите удалить товар <strong>{{ object.name }}</strong>?</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Да, удалить</button>
+        <a href="{% url 'catalog:product_list' %}">Отмена</a>
+    </form>
+</body>
+</html>

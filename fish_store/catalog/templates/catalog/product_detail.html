@@ -9,19 +9,44 @@
         .product-detail { border: 1px solid #ddd; border-radius: 5px; padding: 15px; max-width: 600px; }
         .product-detail p { margin: 8px 0; }
         .back-link { margin-top: 20px; display: inline-block; }
+        .nav a, .nav span { margin-right: 15px; }
+        button { background: none; border: none; color: #2980b9; cursor: pointer; }
     </style>
 </head>
 <body>
     <div class="nav">
         <a href="{% url 'catalog:product_list' %}">Главная</a>
         <a href="{% url 'catalog:about' %}">О сервисе</a>
+        {% if user.is_authenticated %}
+            <span>Привет, {{ user.username }}!</span>
+            <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit">Выйти</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}">Войти</a>
+        {% endif %}
+        {% if perms.catalog.add_fishproduct %}
+            <a href="{% url 'catalog:product_create' %}">➕ Добавить товар</a>
+        {% endif %}
     </div>
+
     <div class="product-detail">
         <h1>{{ product.name }}</h1>
         <p><strong>Вид:</strong> {{ product.kind.name }}</p>
         <p><strong>Свежесть:</strong> {% if product.is_fresh %}Свежая{% else %}Замороженная{% endif %}</p>
         <p><strong>Вес:</strong> {{ product.weight_grams }} г</p>
         <p><strong>Цена за кг:</strong> {{ product.price_per_kg }} руб.</p>
+
+        {% if product.small_wholesale_min_kg > 0 %}
+            <p><strong>Мелкий опт (от {{ product.small_wholesale_min_kg }} кг):</strong>
+            {% if product.small_wholesale_price_per_kg %}{{ product.small_wholesale_price_per_kg }} руб/кг{% else %}не задана{% endif %}</p>
+        {% endif %}
+        {% if product.large_wholesale_min_kg > 0 %}
+            <p><strong>Крупный опт (от {{ product.large_wholesale_min_kg }} кг):</strong>
+            {% if product.large_wholesale_price_per_kg %}{{ product.large_wholesale_price_per_kg }} руб/кг{% else %}не задана{% endif %}</p>
+        {% endif %}
+
         <p><strong>Общая стоимость:</strong> {{ product.total_price|floatformat:2 }} руб.</p>
         {% if product.country %}
             <p><strong>Страна:</strong> {{ product.country }}</p>
@@ -30,8 +55,15 @@
             <p><strong>Оценка качества:</strong> {{ product.quality_rating }}/5</p>
         {% endif %}
     </div>
+
     <div class="back-link">
         <a href="{% url 'catalog:product_list' %}">← Назад к списку</a>
+        {% if perms.catalog.change_fishproduct %}
+            | <a href="{% url 'catalog:product_edit' product.pk %}">Редактировать товар</a>
+        {% endif %}
+        {% if perms.catalog.delete_fishproduct %}
+            | <a href="{% url 'catalog:product_delete' product.pk %}" style="color:red;">Удалить товар</a>
+        {% endif %}
     </div>
 </body>
 </html>
