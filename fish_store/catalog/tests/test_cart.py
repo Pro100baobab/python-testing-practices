@@ -35,37 +35,45 @@ class CartAndOrderTests(TestCase):
 
     def test_cart_item_subtotal(self):
         cart = Cart.objects.create(user=self.manager1)
-        item = CartItem.objects.create(cart=cart, product=self.product, quantity_kg=6)
+        item = CartItem.objects.create(
+            cart=cart, product=self.product, quantity_kg=6)
         # 6 кг * 90 руб/кг = 540
         self.assertAlmostEqual(item.subtotal(), 540.0)
 
     def test_cart_total_with_discount(self):
         cart = Cart.objects.create(user=self.manager1)
         # Добавляем 60 кг по 80 руб = 4800, скидка не применяется (менее 5000)
-        CartItem.objects.create(cart=cart, product=self.product, quantity_kg=60)
+        CartItem.objects.create(
+            cart=cart, product=self.product, quantity_kg=60)
         self.assertAlmostEqual(cart.total_price(), 4800.0)
         # Добавляем ещё 10 кг по 80 руб = +800, итого 5600, скидка 5% = 5320
-        CartItem.objects.create(cart=cart, product=self.product, quantity_kg=10)
+        CartItem.objects.create(
+            cart=cart, product=self.product, quantity_kg=10)
         self.assertAlmostEqual(cart.total_price(), 5320.0)
         # Если сумма >10000, скидка 10%
         cart.items.all().delete()
-        CartItem.objects.create(cart=cart, product=self.product, quantity_kg=150)  # 150*80=12000
-        self.assertAlmostEqual(cart.total_price(), 10800.0)  # 12000 * 0.9 = 10800
+        CartItem.objects.create(
+            cart=cart, product=self.product, quantity_kg=150)  # 150*80=12000
+        self.assertAlmostEqual(
+            cart.total_price(), 10800.0)  # 12000 * 0.9 = 10800
 
     def test_order_creation_and_protection(self):
         cart = Cart.objects.create(user=self.manager1)
-        CartItem.objects.create(cart=cart, product=self.product, quantity_kg=10)
+        CartItem.objects.create(
+            cart=cart, product=self.product, quantity_kg=10)
         order = Order.objects.create(cart=cart, created_by=self.manager1)
         self.assertEqual(order.created_by, self.manager1)
         self.assertTrue(order.can_be_edited_by(self.manager1))
         self.assertFalse(order.can_be_edited_by(self.manager2))
-        self.assertTrue(order.can_be_edited_by(User.objects.create_superuser('admin2', 'a@a.com', 'pass')))
+        self.assertTrue(order.can_be_edited_by(
+            User.objects.create_superuser('admin2', 'a@a.com', 'pass')))
 
     def test_cart_status_after_checkout(self):
         # Логинимся как менеджер, чтобы иметь доступ к checkout
         self.client.login(username='m1', password='pass')
         cart = Cart.objects.create(user=self.manager1)
-        CartItem.objects.create(cart=cart, product=self.product, quantity_kg=2)
+        CartItem.objects.create(
+            cart=cart, product=self.product, quantity_kg=2)
         # Вызываем представление оформления заказа
         response = self.client.post(reverse('catalog:checkout'))
         # Должен быть редирект на страницу деталей заказа
@@ -74,7 +82,8 @@ class CartAndOrderTests(TestCase):
         cart.refresh_from_db()
         self.assertEqual(cart.status, 'ordered')
         # Проверяем, что новая активная корзина создалась (при обращении)
-        new_cart, created = Cart.objects.get_or_create(user=self.manager1, status='active')
+        new_cart, created = Cart.objects.get_or_create(
+            user=self.manager1, status='active')
         self.assertTrue(created)
         self.assertNotEqual(new_cart, cart)
 

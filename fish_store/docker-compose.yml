@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=fish_store
+      - POSTGRES_USER=fish_user
+      - POSTGRES_PASSWORD=fish_password
+    ports:
+      - "5432:5432"   # только для отладки, можно не публиковать
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fish_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    volumes:
+      - static_volume:/app/static
+      - media_volume:/app/media
+    environment:
+      - DB_NAME=fish_store
+      - DB_USER=fish_user
+      - DB_PASSWORD=fish_password
+      - DB_HOST=db
+      - DB_PORT=5432
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py collectstatic --noinput &&
+             python manage.py migrate &&
+             gunicorn --bind 0.0.0.0:8000 fish_store.wsgi:application"
+
+  nginx:
+    image: nginx:latest
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - static_volume:/static
+      - media_volume:/media
+    ports:
+      - "80:80"
+    depends_on:
+      - web
+
+volumes:
+  postgres_data:
+  static_volume:
+  media_volume:

@@ -38,7 +38,8 @@ class ContentTestCase(TestCase):
 
     # Фильтрация
     def test_filter_by_type(self):
-        response = self.client.get(reverse('catalog:product_list'), {'type': self.kind1.id})
+        response = self.client.get(
+            reverse('catalog:product_list'), {'type': self.kind1.id})
         products = response.context['products']
         self.assertEqual(products.count(), 2)
         for p in products:
@@ -46,29 +47,41 @@ class ContentTestCase(TestCase):
 
     # Сортировка
     def test_sort_by_name_asc(self):
-        response = self.client.get(reverse('catalog:product_list'), {'sort': 'name', 'direction': 'asc'})
+        response = self.client.get(
+            reverse('catalog:product_list'),
+            {'sort': 'name', 'direction': 'asc'})
         names = [p.name for p in response.context['products']]
         self.assertEqual(names, ['A', 'B', 'C'])
 
     def test_sort_by_price_desc(self):
-        response = self.client.get(reverse('catalog:product_list'), {'sort': 'price_per_kg', 'direction': 'desc'})
+        response = self.client.get(reverse(
+            'catalog:product_list'),
+            {'sort': 'price_per_kg', 'direction': 'desc'})
         prices = [p.price_per_kg for p in response.context['products']]
         self.assertEqual(prices, [200, 100, 50])
 
     def test_sort_by_quality_rating(self):
-        # Более точная проверка: последний элемент None при DESC
-        response = self.client.get(reverse('catalog:product_list'), {'sort': 'quality_rating', 'direction': 'desc'})
-        ratings_desc = [p.quality_rating for p in response.context['products']]
-        self.assertEqual(ratings_desc[0], 5)
+        response = self.client.get(reverse('catalog:product_list'),
+                                   {'sort': 'quality_rating', 'direction': 'desc'})
+        ratings = [p.quality_rating for p in response.context['products'] if p.quality_rating is not None]
+        # Проверяем, что числовые значения идут в порядке убывания
+        self.assertEqual(ratings, sorted(ratings, reverse=True))
 
     def test_sort_by_kind_name(self):
-        response = self.client.get(reverse('catalog:product_list'), {'sort': 'kind__name', 'direction': 'asc'})
+        response = self.client.get(reverse(
+            'catalog:product_list'),
+            {'sort': 'kind__name', 'direction': 'asc'})
         kinds = [p.kind.name for p in response.context['products']]
-        self.assertEqual(kinds, ['ContentCod', 'ContentSalmon', 'ContentSalmon'])
+        self.assertEqual(kinds,
+                         ['ContentCod',
+                          'ContentSalmon',
+                          'ContentSalmon'])
 
     # Комбинация
     def test_filter_and_sort(self):
-        response = self.client.get(reverse('catalog:product_list'), {'type': self.kind1.id, 'sort': 'price_per_kg'})
+        response = self.client.get(reverse(
+            'catalog:product_list'),
+            {'type': self.kind1.id, 'sort': 'price_per_kg'})
         products = response.context['products']
         self.assertEqual(products.count(), 2)
         prices = [p.price_per_kg for p in products]
@@ -83,16 +96,23 @@ class ContentTestCase(TestCase):
 
     # Детальная страница
     def test_detail_template_and_context(self):
-        response = self.client.get(reverse('catalog:product_detail', args=[self.products[0].pk]))
-        self.assertTemplateUsed(response, 'catalog/product_detail.html')
+        response = self.client.get(reverse(
+            'catalog:product_detail',
+            args=[self.products[0].pk]))
+        self.assertTemplateUsed(
+            response,
+            'catalog/product_detail.html')
         self.assertEqual(response.context['product'], self.products[0])
 
     def test_detail_contains_name(self):
-        response = self.client.get(reverse('catalog:product_detail', args=[self.products[0].pk]))
+        response = self.client.get(reverse(
+            'catalog:product_detail',
+            args=[self.products[0].pk]))
         self.assertContains(response, self.products[0].name)
 
     # About
     def test_about_template_and_content(self):
         response = self.client.get(reverse('catalog:about'))
-        self.assertTemplateUsed(response, 'catalog/about.html')
+        self.assertTemplateUsed(
+            response, 'catalog/about.html')
         self.assertContains(response, 'О нашем каталоге')

@@ -19,11 +19,14 @@ class FishProductAdmin(admin.ModelAdmin):
     search_fields = ('name', 'country')
     fieldsets = (
         (None, {
-            'fields': ('name', 'kind', 'is_fresh', 'weight_grams', 'price_per_kg')
+            'fields': ('name', 'kind', 'is_fresh', 'weight_grams',
+                       'price_per_kg')
         }),
         ('Оптовые цены', {
-            'fields': ('small_wholesale_min_kg', 'small_wholesale_price_per_kg',
-                       'large_wholesale_min_kg', 'large_wholesale_price_per_kg'),
+            'fields': ('small_wholesale_min_kg',
+                       'small_wholesale_price_per_kg',
+                       'large_wholesale_min_kg',
+                       'large_wholesale_price_per_kg'),
             'classes': ('collapse',)
         }),
         ('Дополнительная информация', {
@@ -36,13 +39,15 @@ class FishProductAdmin(admin.ModelAdmin):
 class CartItemInline(admin.TabularInline):
     model = CartItem
     extra = 0
-    readonly_fields = ('quantity_kg', 'product', 'price_per_kg', 'subtotal')
+    readonly_fields = \
+        ('quantity_kg', 'product', 'price_per_kg', 'subtotal')
     can_delete = False
 
 
 @admin.register(Cart)
 class CartAdmin(admin.ModelAdmin):
-    list_display = ('id', 'user', 'status', 'created_at', 'total_price_display')
+    list_display = \
+        ('id', 'user', 'status', 'created_at', 'total_price_display')
     list_filter = ('status', 'created_at')
     inlines = [CartItemInline]
     readonly_fields = ('total_price_display',)

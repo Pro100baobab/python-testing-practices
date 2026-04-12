@@ -1,7 +1,8 @@
-from django.views.generic import ListView, DetailView, TemplateView
+from django.views.generic import ListView, DetailView
 from .models import FishProduct, Kind, Order
 
-from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.contrib.auth.mixins import (
+    LoginRequiredMixin, PermissionRequiredMixin)
 from django.views.generic import CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 
@@ -27,7 +28,9 @@ class ProductListView(ListView):
         # Сортировка
         sort = self.request.GET.get('sort')
         direction = self.request.GET.get('direction', 'asc')
-        allowed_sort_fields = ['name', 'weight_grams', 'price_per_kg', 'quality_rating', 'kind__name']
+        allowed_sort_fields = [
+            'name', 'weight_grams', 'price_per_kg',
+            'quality_rating', 'kind__name']
         if sort in allowed_sort_fields:
             if direction == 'desc':
                 sort = f'-{sort}'
@@ -40,9 +43,12 @@ class ProductListView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['kinds'] = Kind.objects.all()
-        context['current_type'] = self.request.GET.get('type', '')
-        context['current_sort'] = self.request.GET.get('sort', 'name')
-        context['current_direction'] = self.request.GET.get('direction', 'asc')
+        context['current_type'] = self.request.GET.get(
+            'type', '')
+        context['current_sort'] = self.request.GET.get(
+            'sort', 'name')
+        context['current_direction'] = self.request.GET.get(
+            'direction', 'asc')
         return context
 
 
@@ -56,7 +62,8 @@ class AboutView(TemplateView):
     template_name = 'catalog/about.html'
 
 
-class ProductCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
+class ProductCreateView(LoginRequiredMixin,
+                        PermissionRequiredMixin, CreateView):
     model = FishProduct
     fields = '__all__'
     template_name = 'catalog/product_form.html'
@@ -64,7 +71,8 @@ class ProductCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView)
     success_url = reverse_lazy('catalog:product_list')
 
 
-class ProductUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
+class ProductUpdateView(LoginRequiredMixin,
+                        PermissionRequiredMixin, UpdateView):
     model = FishProduct
     fields = '__all__'
     template_name = 'catalog/product_form.html'
@@ -72,22 +80,26 @@ class ProductUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView)
     success_url = reverse_lazy('catalog:product_list')
 
 
-class ProductDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+class ProductDeleteView(LoginRequiredMixin,
+                        PermissionRequiredMixin, DeleteView):
     model = FishProduct
     template_name = 'catalog/product_confirm_delete.html'
     permission_required = 'catalog.delete_fishproduct'
     success_url = reverse_lazy('catalog:product_list')
 
 
-# -------------------------------------------------------------------------------------------
+# --------------------------------------------------------------------
 class CartView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     template_name = 'catalog/cart.html'
 
     def test_func(self):
-        return self.request.user.groups.filter(name='sales_manager').exists() or self.request.user.is_superuser
+        return (self.request.user.groups.filter(
+            name='sales_manager').exists()
+                or self.request.user.is_superuser)
 
     def get_context_data(self, **kwargs):
-        cart, _ = Cart.objects.get_or_create(user=self.request.user, status='active')
+        cart, _ = Cart.objects.get_or_create(user=self.request.user,
+                                             status='active')
         context = super().get_context_data(**kwargs)
         context['cart'] = cart
         return context
@@ -95,7 +107,8 @@ class CartView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
 
 class AddToCartView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
-        return self.request.user.groups.filter(name='sales_manager').exists() or self.request.user.is_superuser
+        return self.request.user.groups.filter(
+            name='sales_manager').exists() or self.request.user.is_superuser
 
     def post(self, request, pk):
         product = get_object_or_404(FishProduct, pk=pk)
@@ -112,7 +125,8 @@ class AddToCartView(LoginRequiredMixin, UserPassesTestMixin, View):
         if quantity > MAX_QUANTITY:
             quantity = MAX_QUANTITY
 
-        cart, _ = Cart.objects.get_or_create(user=request.user, status='active')
+        cart, _ = Cart.objects.get_or_create(user=request.user,
+                                             status='active')
         item, created = CartItem.objects.get_or_create(
             cart=cart,
             product=product,
@@ -120,7 +134,8 @@ class AddToCartView(LoginRequiredMixin, UserPassesTestMixin, View):
         )
         if not created:
             item.quantity_kg += quantity
-            # После добавления также проверим, не превысило ли общее количество лимит
+            # После добавления также проверим,
+            # не превысило ли общее количество лимит
             if item.quantity_kg > MAX_QUANTITY:
                 item.quantity_kg = MAX_QUANTITY
             item.save()
@@ -129,7 +144,8 @@ class AddToCartView(LoginRequiredMixin, UserPassesTestMixin, View):
 
 class CheckoutView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
-        return self.request.user.groups.filter(name='sales_manager').exists() or self.request.user.is_superuser
+        return self.request.user.groups.filter(
+            name='sales_manager').exists() or self.request.user.is_superuser
 
     def post(self, request):
         cart = get_object_or_404(Cart, user=request.user, status='active')
@@ -151,7 +167,8 @@ class OrderDetailView(LoginRequiredMixin, UserPassesTestMixin, DetailView):
 
 class RemoveFromCartView(LoginRequiredMixin, UserPassesTestMixin, View):
     def test_func(self):
-        return self.request.user.groups.filter(name='sales_manager').exists() or self.request.user.is_superuser
+        return self.request.user.groups.filter(
+            name='sales_manager').exists() or self.request.user.is_superuser
 
     def post(self, request, item_pk):
         item = get_object_or_404(CartItem, pk=item_pk)

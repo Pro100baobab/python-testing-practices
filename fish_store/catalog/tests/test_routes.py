@@ -18,7 +18,8 @@ class RoutesTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_product_detail_url(self):
-        response = self.client.get(reverse('catalog:product_detail', args=[self.product.pk]))
+        response = self.client.get(reverse(
+            'catalog:product_detail', args=[self.product.pk]))
         self.assertEqual(response.status_code, 200)
 
     def test_about_url(self):
@@ -26,14 +27,18 @@ class RoutesTestCase(TestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_product_detail_404(self):
-        response = self.client.get(reverse('catalog:product_detail', args=[999]))
+        response = self.client.get(reverse(
+            'catalog:product_detail', args=[999]))
         self.assertEqual(response.status_code, 404)
 
     def test_reverse_product_list(self):
         self.assertEqual(reverse('catalog:product_list'), '/')
 
     def test_reverse_product_detail(self):
-        self.assertEqual(reverse('catalog:product_detail', args=[1]), '/product/1/')
+        self.assertEqual(reverse(
+            'catalog:product_detail',
+            args=[1]),
+            '/product/1/')
 
     def test_reverse_about(self):
         self.assertEqual(reverse('catalog:about'), '/about/')

@@ -1,5 +1,4 @@
 import os
-import unittest
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
@@ -15,7 +14,9 @@ class CatalogSeleniumTests(StaticLiveServerTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        chrome_driver_path = os.path.join(os.path.dirname(__file__), '..', 'chromedriver-win64/chromedriver.exe')
+        chrome_driver_path = os.path.join(
+            os.path.dirname(__file__),
+            '..', 'chromedriver-win64/chromedriver.exe')
         service = Service(executable_path=chrome_driver_path)
         options = webdriver.ChromeOptions()
         options.add_argument('--headless')
@@ -50,7 +51,8 @@ class CatalogSeleniumTests(StaticLiveServerTestCase):
         about_link = self.driver.find_element(By.LINK_TEXT, "О сервисе")
         about_link.click()
 
-        # Проверяем, что на новой странице есть заголовок с текстом "О нашем каталоге"
+        # Проверяем, что на новой странице есть заголовок
+        # с текстом "О нашем каталоге"
         WebDriverWait(self.driver, 5).until(
             EC.presence_of_element_located((By.TAG_NAME, "h1"))
         )
@@ -59,7 +61,8 @@ class CatalogSeleniumTests(StaticLiveServerTestCase):
         self.assertIn("О нашем каталоге", heading.text)
 
     def test_detail_page_has_heading(self):
-        """Проверка, что на странице детального описания товара есть заголовок (тег h1)"""
+        """Проверка, что на странице детального описания
+        товара есть заголовок (тег h1)"""
         url = self.live_server_url + f'/product/{self.product.pk}/'
         self.driver.get(url)
         WebDriverWait(self.driver, 5).until(

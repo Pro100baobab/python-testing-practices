@@ -2,7 +2,6 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from catalog.models import Kind, FishProduct
-from trio._socket import obj
 
 
 class KindModelTest(TestCase):
@@ -32,7 +31,8 @@ class FishProductModelTest(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        """Используем setUpTestData для данных, общих для всех тестов (практика)"""
+        """Используем setUpTestData для данных,
+        общих для всех тестов (практика)"""
         cls.kind = Kind.objects.create(name='TestCod')
         cls.product = FishProduct.objects.create(
             name='Test Cod',
@@ -67,7 +67,8 @@ class FishProductModelTest(TestCase):
         with self.assertRaises(ValidationError):
             product.full_clean()
 
-    # 2. Валидация уникальности (для Kind уже проверена, для FishProduct уникальность не требуется)
+    # 2. Валидация уникальности (для Kind уже проверена,
+    # для FishProduct уникальность не требуется)
     # Но проверим, что название может повторяться (не уникально)
     def test_name_not_unique(self):
         another = FishProduct(
@@ -80,7 +81,8 @@ class FishProductModelTest(TestCase):
         # Не должно быть исключения
         another.full_clean()
         another.save()
-        self.assertEqual(FishProduct.objects.filter(name='Test Cod').count(), 2)
+        self.assertEqual(FishProduct.objects.filter(
+            name='Test Cod').count(), 2)
 
     # 3. on_delete=PROTECT для связи с Kind
     def test_on_delete_protect(self):
@@ -90,7 +92,8 @@ class FishProductModelTest(TestCase):
     # 4. Вычисляемое свойство total_price
     def test_total_price_property(self):
         # 1200 г = 1.2 кг * 800 = 960
-        self.assertAlmostEqual(self.product.total_price, 960.0)
+        self.assertAlmostEqual(
+            self.product.total_price, 960.0)
 
     # 5. Второе вычисляемое свойство is_expensive
     def test_is_expensive_property(self):
@@ -114,9 +117,11 @@ class FishProductModelTest(TestCase):
             weight_grams=500,
             price_per_kg=1200
         )
-        result = FishProduct.by_kind_manager.by_kind('TestSalmonForManager')
+        result = FishProduct.by_kind_manager.by_kind(
+            'TestSalmonForManager')
         self.assertIn(salmon_product, result)
-        self.assertNotIn(self.product, result)  # self.product имеет вид TestCod
+        # self.product имеет вид TestCod
+        self.assertNotIn(self.product, result)
 
     # 7. Второй менеджер heavy (вес > 5 кг = 5000 г)
     def test_manager_heavy(self):
@@ -153,12 +158,14 @@ class FishProductModelTest(TestCase):
         # Проверяем constraint на отрицательный вес
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
-                FishProduct.objects.filter(pk=obj.pk).update(weight_grams=-100)
+                FishProduct.objects.filter(
+                    pk=obj.pk).update(weight_grams=-100)
         # Проверяем constraint на отрицательную цену
 
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
-                FishProduct.objects.filter(pk=obj.pk).update(price_per_kg=-200)
+                FishProduct.objects.filter(
+                    pk=obj.pk).update(price_per_kg=-200)
 
     # Дополнительно: проверка работы clean()
     def test_total_price_validation_in_clean(self):
@@ -167,9 +174,10 @@ class FishProductModelTest(TestCase):
             kind=self.kind,
             is_fresh=True,
             weight_grams=10000,   # 10 кг
-            price_per_kg=100000   # 100 000 руб/кг → общая стоимость 1 000 000 руб (максимум)
+            price_per_kg=100000   # общая стоимость 1 000 000 руб (максимум)
         )
-        # При цене 100001 руб/кг общая стоимость превысит MAX_TOTAL_PRICE = 1_000_000
+        # При цене 100001 руб/кг общая стоимость
+        # превысит MAX_TOTAL_PRICE = 1_000_000
         product.price_per_kg = 100001
         with self.assertRaises(ValidationError):
             product.full_clean()
